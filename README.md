@@ -30,3 +30,9 @@ Muhammad Hashir (BSCS – KICSIT)
 	
 Supervisor Approval: _______________________
 Department of Computer Science
+
+
+
+# till working in feature 
+Like Student Portal , Teacher Portal , Admin Portal
+and also work on build ai model coming soon......
