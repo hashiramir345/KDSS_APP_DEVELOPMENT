@@ -39,79 +39,168 @@ and also work on build ai model coming soon......
 
 
 
-# KDSS Kahuta 3.1 — Firebase & Personalized School Assistant Update
-Native Android Studio Java/XML project, package com.kdss.portal. Based on the latest user-supplied V3 archive. The approved navy/white/gold dashboard resources, school emblem, role selection, welcome and login screens are retained. The portal controller is refactored to route private records to one reusable native XML-based record screen and Cloud Functions. The original upload is unchanged.
-Release status: source-code implementation for testing. This archive is not a compiled APK, a deployed backend, or a certified production release. No live Firebase data or credentials were accessed or changed. See VERIFICATION.md and docs/REQUIREMENTS_STATUS.md for evidence and limitations.
-# 1. Android Studio setup (Windows)
-1.
-Extract the archive into a new directory. Open the KDSS_Kahuta folder (the directory containing settings.gradle.kts) in Android Studio.
-2.
-Install Android SDK Platform 35 and Android SDK Build Tools. Set Settings > Build, Execution, Deployment > Build Tools > Gradle > Gradle JDK to JDK 17. AGP 8.7.3 uses the Gradle 8.9 wrapper. Java source compatibility is 11.
-3.
-app/google-services.json is the original Firebase Android client configuration, not a private service-account key. If using an isolated staging Firebase project, replace it with that project's client config and select the corresponding project in Firebase CLI. Register the Android app com.kdss.portal and its signing fingerprints in Firebase.
-4.
-Sync Gradle. In the Android Studio terminal, run:
+KDSS Kahuta 3.1: Firebase & School Assistant
+
+Native Android (Java/XML) school portal for Admin, Teacher, Student and Parent users, backed by Firebase Cloud Functions, Authentication and Firestore. Package: com.kdss.portal.
+
+Status: source code for testing. This is not a certified production release and no prebuilt APK is included. Do not use it with real school data until integration, permission and device tests pass.
+
+Contents
+Features
+Requirements
+Android setup
+Run with Firebase emulators
+Connect the app to the emulators
+App Check and Gemini
+Staging and live deployment
+User workflow
+Troubleshooting
+Documentation and remaining work
+Features
+Role-based login and dashboards with a navy, white and gold theme
+Private records served only through authenticated Cloud Functions
+Attendance, marks, assignments, fees, leave requests and messaging
+Online admission and teacher applications
+School Assistant with voice input and server-side chat history
+Requirements
+Tool	Version
+Android Studio	with SDK Platform 35 and Build Tools
+Gradle JDK (Android build)	17 (AGP 8.7.3, Gradle 8.9 wrapper)
+Java on PATH (emulators)	21 or newer
+Node.js	22
+Firebase CLI	current release
+
+Java source compatibility is 11.
+
+Android setup
+Clone the repository and open the folder containing settings.gradle.kts in Android Studio.
+Set Settings > Build, Execution, Deployment > Build Tools > Gradle > Gradle JDK to JDK 17.
+Add your Firebase client config as app/google-services.json. Register the Android app com.kdss.portal and its signing fingerprints in that Firebase project.
+Sync Gradle, then build:
+powershell
 .\gradlew.bat clean :app:assembleDebug :app:testDebugUnitTest
-Expected APK path after a successful build: app/build/outputs/apk/debug/app-debug.apk. Run :app:lintDebug separately. Use Android Studio Run on a phone or emulator. No prebuilt APK is supplied because the available environment could not download Gradle or access the Android SDK.
-# 2. Test the backend first using Firebase Emulator Suite
-Requirements: Node.js 22, Java suitable for the Firebase emulators, Firebase CLI, and the Firebase Android client configuration for the selected project. Install the CLI locally if necessary. All credentials must stay on your own machine.
-From the project folder:
-**cd functions
+
+The APK is written to app/build/outputs/apk/debug/app-debug.apk. Run :app:lintDebug separately.
+
+Run with Firebase emulators
+
+Install dependencies and run the backend tests:
+
+powershell
+cd functions
 npm ci
 npm test
-cd .**.
-firebase emulators:start --only auth,firestore,functions
-The original .firebaserc selects kdss-school-management. For emulator testing, use a fresh local dataset; do not point seed scripts at live services. Auth uses port 9099, Firestore 8080, Functions 5001. To seed isolated local test accounts, leave the emulator terminal open and in a separate PowerShell window run (replace the placeholder with a temporary password of at least 12 characters, and never share it):
+cd ..
+
+Start the emulators and keep this window open:
+
+powershell
+firebase emulators:start --only "auth,firestore,functions"
+Service	Port
+Authentication	9099
+Firestore	8080
+Functions	5001
+Emulator UI	4000
+Seed test accounts
+
+In a second PowerShell window, from the project folder:
+
+powershell
 $env:FIREBASE_AUTH_EMULATOR_HOST='127.0.0.1:9099'
 $env:FIRESTORE_EMULATOR_HOST='127.0.0.1:8080'
-$env:KDSS_SEED_PASSWORD=Read-Host 'Enter a temporary emulator-only password'
+$env:GCLOUD_PROJECT='kdss-school-management'
+$env:KDSS_SEED_PASSWORD=Read-Host 'Temporary emulator password (12+ characters)'
 node functions\seed-emulator.js
 Remove-Item Env:KDSS_SEED_PASSWORD
-The seed script requires both exact emulator hosts; it refuses to seed live Firebase. It creates these account IDs with your chosen temporary password, not the old hardcoded passwords:
-**Portal
-Campus ID
-Student
-STU-101
-Teacher
-TCH-201
-Parent
-PARENT
-Administrator
-ADM-001**
-The student is linked to STU-101, class C10A, subject MATH10. Teacher and parent relationships are seeded. The test admin has explicit finance permission. No attendance, marks, fees, messages or official notices are invented by the seed script; enter test data using portal forms. Use a fresh dataset if the previous emulator contains these Campus IDs under different email addresses.
-Connect Android to the emulators
-Debug builds default to live Firebase unless kdssEmulatorHost is supplied. To use the Android Studio emulator, add the following line to your local gradle.properties, sync and rebuild:
+Portal	Campus ID
+Student	STU-101
+Teacher	TCH-201
+Parent	PARENT
+Administrator	ADM-001
+
+The seed script refuses to run against live Firebase. The student belongs to class C10A with subject MATH10, and the teacher and parent are linked. No academic records are created; enter test data through the app.
+
+Emulator data is normally cleared when the emulators stop, so seed again after each restart.
+
+Connect the app to the emulators
+
+Debug builds use live Firebase unless kdssEmulatorHost is set in gradle.properties.
+
+Android Studio emulator:
+
+properties
 kdssEmulatorHost=10.0.2.2
-For a physical Android phone connected with USB debugging, use ADB reverse and set kdssEmulatorHost=127.0.0.1:
-adb reverse tcp:9099 tcp:9099
-adb reverse tcp:8080 tcp:8080
-adb reverse tcp:5001 tcp:5001
-Alternatively build using -PkdssEmulatorHost=10.0.2.2 (or the appropriate host). Remove the property to test the staging/live backend. HTTP cleartext is only enabled for debug builds. Release always uses live HTTPS and Play Integrity App Check.
+
+Physical phone over USB:
+
+properties
+kdssEmulatorHost=127.0.0.1
+powershell
+$adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
+9099,8080,5001 | ForEach-Object { & $adb reverse "tcp:$_" "tcp:$_" }
+& $adb reverse --list
+
+Sync Gradle and reinstall the app after changing the host. Repeat adb reverse after every USB reconnect.
+
+Do not commit your kdssEmulatorHost value. Cleartext HTTP is enabled only in debug builds. Release builds always use live HTTPS.
+
 App Check and Gemini
-Debug builds install the Firebase debug App Check provider. Register the debug token printed by Firebase in Logcat with the same Firebase project, under App Check > Manage debug tokens. Keep the token private. Release builds install Play Integrity; register the real signing fingerprints, configure its provider and verify attestation on the intended distribution channel. App Check is deliberately enforced on every callable, not silently bypassed.
-For local general Gemini questions, create a private functions/.secret.local on your own computer containing GEMINI_API_KEY=your_actual_key and restart Functions. Never commit or upload this file. Record-backed questions (e.g. attendance and fee balances) are calculated on the server and do not need a Gemini API request, although the callable's secret binding still needs emulator configuration. Model parameter GEMINI_MODEL defaults to gemini-2.5-flash and can be changed to an enabled compatible model in your private server configuration. Gemini service access, quotas and possible charges depend on your account/project.
-# 3. Staging / live deployment (only after local tests)
-Do not overwrite a school's existing database or deployed functions before backing them up and reviewing the migration. The Android client config, Auth users and Firestore data must all belong to the same selected Firebase project. Use an isolated staging project first. Enable Email/Password Auth, Firestore and App Check. Set up Cloud Functions billing if required by Firebase.
-•
-In the Firebase project settings, obtain the appropriate Firebase web API key for server-side Identity Toolkit password verification. It is distinct from the Gemini API key. Configure AUTH_WEB_API_KEY in a local, ignored functions/.env.<project-id> file; GEMINI_MODEL may also be set there. Never commit these files.
-•
-Set the Gemini secret from your own terminal (the CLI prompts for the value): firebase functions:secrets:set GEMINI_API_KEY --project <staging-project-id>.
-•
-Run npm ci and npm test in functions/, then deploy the staged backend only after authorization: firebase deploy --only functions,firestore:rules --project <staging-project-id>.
-•
-The backend runtime account needs appropriate Firebase Admin/Auth and Firestore permissions, including the ability to mint custom tokens. Do not grant Android clients Admin SDK credentials.
-•
-Configure App Check and confirm requests pass without weakening security. Direct Firestore reads/writes are intentionally denied; the app uses authenticated callable endpoints. This replaces the earlier mismatched direct-client design.
-•
-Existing users must have a trusted Firestore users/{firebaseUid} document matching their Auth account, active role and normalized Campus ID. Use the migration checklist in docs/DATA_MODEL.md. The first admin must be established by an authorized Firebase operator. Admin creation and finance permission assignment are not self-service.
-# 4. User workflow
-•
-Admin: create classes and subjects, provision accounts or approve admission/teacher applications. Use record IDs shown in the cards when linking classes, subjects and students. Set finance access only by a trusted operator. Account management can disable/reactivate non-admin accounts and update parent/teacher relationships.
-•
-Teacher: create class assignments, mark attendance, enter examination marks (draft until admin publishes), upload approved resource links, inspect assigned records and communicate with linked parents.
-•
-Student: view their own records, submit assignment work references, use the practice quiz, and access the assistant. Parent: view linked child data only, leave requests and authorized communication.
-•
-School Assistant: available from all four dashboards. Ask What is my attendance?, What are my marks?, or What fees are due? after real records have been entered. The backend enforces role/relationship scope, and record answers do not rely on Gemini arithmetic. General questions use published notices/policies plus recent general conversation. History is stored on the server by UID and permission scope. A changed private-record answer is withheld rather than restoring obsolete data. New chat and history are supported, and voice input is reviewed before sending.
-# 5. Verification and remaining work
-VERIFICATION.md lists the checks actually performed. docs/REQUIREMENTS_STATUS.md lists implemented source changes and remaining work. docs/DATA_MODEL.md describes the central schema and migration. docs/DEVICE_TEST_PLAN.md provides acceptance tests. The current source is not intended for real school data until live integration, rule/permission and device tests have passed. In particular, file attachments, multi-image gallery uploads, school-specific syllabus/quiz content, PDF challans, secure QR verification, FCM, live transport tracking and migration of previous device-only records need further work. The native record forms are functional source-level workflows but use manual record IDs and bounded lists rather than polished domain-specific selectors or full pagination. Preserve a backup of the old installation and source before upgrading.
+Debug builds use the Firebase debug App Check provider. Register the token shown in Logcat under App Check > Manage debug tokens and keep it private.
+Release builds use Play Integrity. Register the real signing fingerprints and verify attestation.
+App Check is enforced on every callable function.
+
+For general assistant questions in local testing, create functions/.secret.local:
+
+GEMINI_API_KEY=your_key_here
+
+Restart the Functions emulator. Questions about records (attendance, fees and so on) are calculated on the server without a Gemini request. GEMINI_MODEL defaults to gemini-2.5-flash. Gemini quotas and charges depend on your account.
+
+Staging and live deployment
+
+Only after local tests pass. Back up any existing database and functions first, and use a separate staging project.
+
+Enable Email/Password Auth, Firestore and App Check. Cloud Functions requires the Blaze plan.
+Put AUTH_WEB_API_KEY (and optionally GEMINI_MODEL) in functions/.env.<project-id>.
+Set the Gemini secret:
+powershell
+firebase functions:secrets:set GEMINI_API_KEY --project <staging-project-id>
+Test, then deploy with authorization:
+powershell
+cd functions
+npm ci
+npm test
+cd ..
+firebase deploy --only "functions,firestore:rules" --project <staging-project-id>
+
+The runtime service account needs Firebase Admin/Auth and Firestore permissions, including creating custom tokens. Never put Admin SDK credentials in the Android app.
+
+Existing users need a users/{firebaseUid} document matching their Auth account, role and Campus ID. See docs/DATA_MODEL.md. The first admin must be created by an authorized Firebase operator.
+
+User workflow
+Role	Can do
+Admin	Create classes and subjects, provision accounts, approve applications, manage account access
+Teacher	Create assignments, mark attendance, enter draft marks, share resources, message linked parents
+Student	View own records, submit work references, take the practice quiz
+Parent	View linked children, request leave, communicate with teachers
+
+All roles can use the School Assistant. The backend enforces role and relationship access.
+
+Troubleshooting
+Problem	Fix
+PowerShell says running scripts is disabled	Use firebase.cmd and npm.cmd
+Could not spawn java -version	Install JDK 21 or newer and reopen the terminal
+Cannot find module 'firebase-functions'	Run npm ci in functions/
+Login shows a deadline or INTERNAL error	Check the emulators are running and adb reverse --list shows all three ports
+Cannot read properties of undefined (reading 'serverTimestamp')	Import FieldValue from firebase-admin/firestore instead of using admin.firestore.FieldValue
+
+Function errors are written to firebase-debug.log and the emulator window.
+
+Documentation and remaining work
+VERIFICATION.md: checks performed
+docs/REQUIREMENTS_STATUS.md: implemented and pending items
+docs/DATA_MODEL.md: data schema and migration
+docs/DEVICE_TEST_PLAN.md: acceptance tests
+
+Still needing work: file attachments, multi-image gallery uploads, school-specific syllabus and quiz content, PDF fee challans, secure QR verification, push notifications (FCM), live transport tracking, migration of old device-only records, friendlier record selectors and full pagination.
+
+Keep a backup of the old installation and source before migrating.
