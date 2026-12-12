@@ -53,7 +53,7 @@ app/google-services.json is the original Firebase Android client configuration, 
 Sync Gradle. In the Android Studio terminal, run:
 .\gradlew.bat clean :app:assembleDebug :app:testDebugUnitTest
 Expected APK path after a successful build: app/build/outputs/apk/debug/app-debug.apk. Run :app:lintDebug separately. Use Android Studio Run on a phone or emulator. No prebuilt APK is supplied because the available environment could not download Gradle or access the Android SDK.
-2. Test the backend first using Firebase Emulator Suite
+# 2. Test the backend first using Firebase Emulator Suite
 Requirements: Node.js 22, Java suitable for the Firebase emulators, Firebase CLI, and the Firebase Android client configuration for the selected project. Install the CLI locally if necessary. All credentials must stay on your own machine.
 From the project folder:
 **cd functions
@@ -90,7 +90,7 @@ Alternatively build using -PkdssEmulatorHost=10.0.2.2 (or the appropriate host).
 App Check and Gemini
 Debug builds install the Firebase debug App Check provider. Register the debug token printed by Firebase in Logcat with the same Firebase project, under App Check > Manage debug tokens. Keep the token private. Release builds install Play Integrity; register the real signing fingerprints, configure its provider and verify attestation on the intended distribution channel. App Check is deliberately enforced on every callable, not silently bypassed.
 For local general Gemini questions, create a private functions/.secret.local on your own computer containing GEMINI_API_KEY=your_actual_key and restart Functions. Never commit or upload this file. Record-backed questions (e.g. attendance and fee balances) are calculated on the server and do not need a Gemini API request, although the callable's secret binding still needs emulator configuration. Model parameter GEMINI_MODEL defaults to gemini-2.5-flash and can be changed to an enabled compatible model in your private server configuration. Gemini service access, quotas and possible charges depend on your account/project.
-3. Staging / live deployment (only after local tests)
+# 3. Staging / live deployment (only after local tests)
 Do not overwrite a school's existing database or deployed functions before backing them up and reviewing the migration. The Android client config, Auth users and Firestore data must all belong to the same selected Firebase project. Use an isolated staging project first. Enable Email/Password Auth, Firestore and App Check. Set up Cloud Functions billing if required by Firebase.
 •
 In the Firebase project settings, obtain the appropriate Firebase web API key for server-side Identity Toolkit password verification. It is distinct from the Gemini API key. Configure AUTH_WEB_API_KEY in a local, ignored functions/.env.<project-id> file; GEMINI_MODEL may also be set there. Never commit these files.
@@ -104,7 +104,7 @@ The backend runtime account needs appropriate Firebase Admin/Auth and Firestore 
 Configure App Check and confirm requests pass without weakening security. Direct Firestore reads/writes are intentionally denied; the app uses authenticated callable endpoints. This replaces the earlier mismatched direct-client design.
 •
 Existing users must have a trusted Firestore users/{firebaseUid} document matching their Auth account, active role and normalized Campus ID. Use the migration checklist in docs/DATA_MODEL.md. The first admin must be established by an authorized Firebase operator. Admin creation and finance permission assignment are not self-service.
-4. User workflow
+# 4. User workflow
 •
 Admin: create classes and subjects, provision accounts or approve admission/teacher applications. Use record IDs shown in the cards when linking classes, subjects and students. Set finance access only by a trusted operator. Account management can disable/reactivate non-admin accounts and update parent/teacher relationships.
 •
@@ -113,5 +113,5 @@ Teacher: create class assignments, mark attendance, enter examination marks (dra
 Student: view their own records, submit assignment work references, use the practice quiz, and access the assistant. Parent: view linked child data only, leave requests and authorized communication.
 •
 School Assistant: available from all four dashboards. Ask What is my attendance?, What are my marks?, or What fees are due? after real records have been entered. The backend enforces role/relationship scope, and record answers do not rely on Gemini arithmetic. General questions use published notices/policies plus recent general conversation. History is stored on the server by UID and permission scope. A changed private-record answer is withheld rather than restoring obsolete data. New chat and history are supported, and voice input is reviewed before sending.
-5. Verification and remaining work
+# 5. Verification and remaining work
 VERIFICATION.md lists the checks actually performed. docs/REQUIREMENTS_STATUS.md lists implemented source changes and remaining work. docs/DATA_MODEL.md describes the central schema and migration. docs/DEVICE_TEST_PLAN.md provides acceptance tests. The current source is not intended for real school data until live integration, rule/permission and device tests have passed. In particular, file attachments, multi-image gallery uploads, school-specific syllabus/quiz content, PDF challans, secure QR verification, FCM, live transport tracking and migration of previous device-only records need further work. The native record forms are functional source-level workflows but use manual record IDs and bounded lists rather than polished domain-specific selectors or full pagination. Preserve a backup of the old installation and source before upgrading.
