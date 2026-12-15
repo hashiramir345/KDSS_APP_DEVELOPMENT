@@ -33,7 +33,7 @@ Department of Computer Science
 
 
 
-# till working in feature 
+# Till working in feature 
 Like Student Portal , Teacher Portal , Admin Portal
 and also work on build ai model coming soon......
 
